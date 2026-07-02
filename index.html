@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tiny Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-from: #b8e0f5;
+    --bg-mid: #C0CCB4;
+    --bg-to: #c8e0a8;
+    --text: #3a4a2c;
+    --muted: #6b6055;
+    --panel: #ffffff;
+    --panel-2: #fff8ec;
+    --panel-border: #c9892c;
+    --panel-soft: #e8d8b8;
+    --hud-bonus: #4a7aa8;
+    --shadow: rgba(0,0,0,0.08);
+    --garden-frame: #8b6342;
+    --garden-shadow: #6b4830;
+    --plot-bg: #5e3a26;
+    --plot-spot: #4a2d1e;
+    --seed-selected-bg: #f0f8e8;
+    --seed-selected-border: #6aa84f;
+    --progress-track: rgba(0,0,0,0.18);
+    --progress-fill: #9ed16a;
+    --progress-ready: #f4c430;
+    --coop-bg: #f5e6c8;
+    --coop-border: #c9a168;
+    --coop-shadow: #a68044;
+    --coop-text: #6b4830;
+    --hunger-track: rgba(0,0,0,0.12);
+    --hunger-ok: #6aa84f;
+    --hunger-warn: #f4a830;
+    --hunger-danger: #e85a3a;
+    --btn-buy: #6aa84f;
+    --btn-buy-hover: #5a9840;
+    --btn-feed: #c9892c;
+    --btn-feed-hover: #b07820;
+    --btn-lvup: #7a6cc2;
+    --btn-lvup-hover: #6655ad;
+    --btn-disabled: #ccc;
+    --toast-bg: #3a4a2c;
+    --toast-fg: #ffffff;
+    --coins: #c9892c;
+    --header-shadow: #ffffff;
+    --unicorn-from: #ffe6f5;
+    --unicorn-to: #e6f0ff;
+    --unicorn-border: #c08fd8;
+    --unicorn-shadow: #9c70b3;
+  }
+  body.dark {
+    --bg-from: #0f1822;
+    --bg-mid: #16241f;
+    --bg-to: #1a2018;
+    --text: #e6dec8;
+    --muted: #8b8270;
+    --panel: #2c2820;
+    --panel-2: #221f1a;
+    --panel-border: #6b4830;
+    --panel-soft: #4a3e30;
+    --hud-bonus: #7ab0d8;
+    --shadow: rgba(0,0,0,0.4);
+    --garden-frame: #4a3220;
+    --garden-shadow: #2a1c10;
+    --plot-bg: #2a1810;
+    --plot-spot: #1a0e08;
+    --seed-selected-bg: #2c3a25;
+    --seed-selected-border: #8bc868;
+    --progress-track: rgba(255,255,255,0.12);
+    --progress-fill: #7ec858;
+    --progress-ready: #f5d040;
+    --coop-bg: #3a2e1f;
+    --coop-border: #7a5d3a;
+    --coop-shadow: #1c130a;
+    --coop-text: #e6d6b8;
+    --hunger-track: rgba(255,255,255,0.12);
+    --btn-disabled: #4a4a4a;
+    --toast-bg: #f0e8d0;
+    --toast-fg: #1a1a1a;
+    --coins: #f5c060;
+    --header-shadow: rgba(0,0,0,0.4);
+    --unicorn-from: #3a2240;
+    --unicorn-to: #1f2a4a;
+    --unicorn-border: #9c70b3;
+    --unicorn-shadow: #4a2a5a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Google Sans Code', 'Menlo', 'Courier New', monospace;
+    background: var(--bg-mid);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    color: var(--text);
+    transition: background 0.4s, color 0.3s;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--panel-2);
+    border-right: 3px solid var(--panel-border);
+    padding: 16px 14px;
+  }
+  .sidebar h2 {
+    font-size: 16px;
+    color: var(--panel-border);
+    text-align: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--panel-border);
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+    min-width: 0;
+  }
+  h1 {
+    font-size: 32px;
+    margin-bottom: 4px;
+    text-shadow: 1px 1px 0 var(--header-shadow);
+  }
+  .subtitle {
+    font-size: 13px;
+    opacity: 0.7;
+    margin-bottom: 16px;
+  }
+  .hud {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 10px 20px;
+    margin-bottom: 16px;
+    font-size: 18px;
+    font-weight: bold;
+    box-shadow: 0 2px 0 var(--shadow);
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .coins { color: var(--coins); display: inline-flex; align-items: center; gap: 4px; }
+  .coin-icon {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    vertical-align: middle;
+  }
+  .coin-inline {
+    width: 1.1em;
+    height: 1.1em;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    vertical-align: -0.2em;
+    margin: 0 1px;
+  }
+  .crop-img {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    object-fit: contain;
+  }
+  .seed .icon .crop-img, .req-crop .crop-img {
+    width: 1.6em;
+    height: 1.6em;
+  }
+  .plot .crop .crop-img {
+    width: 46px;
+    height: 46px;
+  }
+  .coop .pet .crop-img {
+    width: 56px;
+    height: 56px;
+  }
+  .bonus .crop-img {
+    width: 1.8em;
+    height: 1.8em;
+    vertical-align: -0.55em;
+    margin: 0 2px;
+  }
+  .product .crop-img {
+    width: 28px;
+    height: 28px;
+  }
+  .hud .bonus {
+    font-size: 13px;
+    color: var(--hud-bonus);
+  }
+  .seeds {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 1100px;
+    width: 100%;
+  }
+  .seed {
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 5px 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    box-shadow: 0 1px 0 var(--shadow);
+    min-width: 76px;
+    text-align: center;
+  }
+  .seed:hover { transform: translateY(-2px); }
+  .seed.selected {
+    border-color: var(--seed-selected-border);
+    background: var(--seed-selected-bg);
+  }
+  .seed .icon { font-size: 18px; display: block; line-height: 1.1; }
+  .seed .name { font-weight: bold; font-size: 11px; display: block; margin-top: 2px; }
+  .seed .info { font-size: 9.5px; opacity: 0.7; margin-top: 1px; line-height: 1.2; }
+  .play-area {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .garden {
+    display: grid;
+    gap: 6px;
+    background: var(--garden-frame);
+    padding: 10px;
+    border-radius: 14px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.3), 0 4px 0 var(--garden-shadow);
+  }
+  .plot {
+    width: 72px;
+    height: 72px;
+    background-color: var(--plot-bg);
+    background-image: url('plot.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.1s;
+  }
+  .plot:hover { transform: scale(1.05); }
+  .plot .crop {
+    font-size: 28px;
+    line-height: 1;
+    transition: transform 0.2s;
+  }
+  .plot.ready .crop {
+    animation: wiggle 1.2s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-4deg) scale(1); }
+    50% { transform: rotate(4deg) scale(1.08); }
+  }
+  .progress-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+  }
+  .toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--toast-bg);
+    color: var(--toast-fg);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-weight: bold;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.5s;
+    z-index: 10;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -120%);
+  }
+  .help {
+    margin: 32px 0 24px;
+    padding: 0 60px;
+    font-size: 12px;
+    opacity: 0.65;
+    max-width: 640px;
+    text-align: center;
+    line-height: 1.6;
+  }
+  .item {
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid var(--panel-soft);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .item .item-icon { font-size: 48px; line-height: 1; }
+  .item .item-icon .crop-img { width: 48px; height: 48px; }
+  .item .item-name { font-weight: bold; font-size: 13px; }
+  .item .item-desc { font-size: 10px; opacity: 0.65; min-height: 24px; line-height: 1.3; }
+  .item button {
+    background: var(--btn-buy);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 11px;
+    width: 100%;
+  }
+  .item button:hover:not(:disabled) { background: var(--btn-buy-hover); }
+  .item button:disabled {
+    background: var(--btn-disabled);
+    cursor: not-allowed;
+  }
+  .market-empty {
+    opacity: 0.55;
+    font-size: 11px;
+    text-align: center;
+    padding: 10px 4px;
+    font-style: italic;
+  }
+  #animals {
+    display: grid;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 12px;
+    align-items: start;
+  }
+  .coop {
+    background: var(--coop-bg);
+    border: 3px solid var(--coop-border);
+    border-radius: 14px;
+    padding: 12px;
+    width: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 0 var(--coop-shadow);
+    color: var(--coop-text);
+  }
+  .coop.unicorn {
+    background: linear-gradient(160deg, var(--unicorn-from) 0%, var(--unicorn-to) 100%);
+    border-color: var(--unicorn-border);
+    box-shadow: 0 4px 0 var(--unicorn-shadow);
+  }
+  .coop.bee {
+    background: linear-gradient(160deg, #fff4c4 0%, #f5dc8a 100%);
+    border-color: #d4a838;
+    box-shadow: 0 4px 0 #a07a1c;
+  }
+  body.dark .coop.bee {
+    background: linear-gradient(160deg, #4a3c1a 0%, #3a2e10 100%);
+    border-color: #c79a30;
+    box-shadow: 0 4px 0 #2a1f08;
+  }
+  .coop.dragon {
+    background: linear-gradient(160deg, #ffdba8 0%, #f39056 50%, #c2452c 100%);
+    border-color: #8c2818;
+    box-shadow: 0 4px 0 #5a1a0a;
+    color: #3a1a0a;
+  }
+  body.dark .coop.dragon {
+    background: linear-gradient(160deg, #4a2010 0%, #2a0e08 100%);
+    border-color: #d65a30;
+    box-shadow: 0 4px 0 #1a0606;
+    color: #f5d8b8;
+  }
+  .coop .pet {
+    font-size: 50px;
+    line-height: 1;
+    animation: bob 2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .pet-name {
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+  }
+  .pet-meta {
+    font-size: 10px;
+    opacity: 0.75;
+    margin-top: -2px;
+  }
+  .hunger-wrap {
+    width: 100%;
+    background: var(--hunger-track);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .hunger-bar {
+    height: 100%;
+    background: var(--hunger-ok);
+    transition: width 0.3s, background 0.3s;
+  }
+  .hunger-bar.warn { background: var(--hunger-warn); }
+  .hunger-bar.danger { background: var(--hunger-danger); }
+  .hunger-label { font-size: 10px; opacity: 0.7; }
+  .coop-actions {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+  }
+  .coop-actions button {
+    flex: 1;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 10.5px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    color: white;
+  }
+  .feed-btn { background: var(--btn-feed); }
+  .feed-btn:disabled { background: var(--btn-disabled); cursor: not-allowed; }
+  .feed-btn:hover:not(:disabled) { background: var(--btn-feed-hover); }
+  .levelup-btn { background: var(--btn-lvup); }
+  .levelup-btn:disabled { background: var(--btn-disabled); cursor: not-allowed; }
+  .levelup-btn:hover:not(:disabled) { background: var(--btn-lvup-hover); }
+  .product-wrap {
+    position: relative;
+    display: inline-block;
+    animation: pop 0.35s ease-out;
+  }
+  .product {
+    font-size: 26px;
+    cursor: pointer;
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  @keyframes pop {
+    0% { transform: scale(0); }
+    70% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  .product:hover { transform: scale(1.15); }
+  .product-badge {
+    position: absolute;
+    top: -6px;
+    right: -12px;
+    background: #e85a3a;
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    border-radius: 999px;
+    padding: 1px 6px;
+    min-width: 18px;
+    text-align: center;
+    border: 2px solid var(--coop-bg);
+    line-height: 1.3;
+    pointer-events: none;
+  }
+  .theme-toggle {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 20;
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--shadow);
+    transition: transform 0.15s;
+  }
+  .theme-toggle:hover { transform: translateY(-1px); }
+  .cheat-toggle {
+    position: fixed;
+    top: 14px;
+    right: 78px;
+    z-index: 20;
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--shadow);
+  }
+  .cheat-toggle:hover { transform: translateY(-1px); }
+  .cheat-panel {
+    position: fixed;
+    top: 56px;
+    right: 14px;
+    z-index: 19;
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 190px;
+    box-shadow: 0 4px 12px var(--shadow);
+  }
+  .cheat-panel.open { display: flex; }
+  .cheat-panel h3 {
+    font-size: 11px;
+    color: var(--panel-border);
+    margin: 8px 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .cheat-panel h3:first-child { margin-top: 0; }
+  .cheat-panel button {
+    background: var(--btn-buy);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: left;
+  }
+  .cheat-panel button:hover { background: var(--btn-buy-hover); }
+  .theme-icon {
+    width: 22px;
+    height: 22px;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    vertical-align: middle;
+    display: block;
+  }
+  .view-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .view-tabs .tab {
+    padding: 7px 16px;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 13px;
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--shadow);
+    transition: transform 0.1s;
+  }
+  .view-tabs .tab:hover { transform: translateY(-1px); }
+  .view-tabs .tab.active {
+    border-color: var(--seed-selected-border);
+    background: var(--seed-selected-bg);
+  }
+  .view-tabs .tab img {
+    width: 2em;
+    height: 2em;
+    vertical-align: -0.6em;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    margin-right: 6px;
+  }
+  .requests {
+    background: var(--panel);
+    border: 2px dashed var(--panel-border);
+    border-radius: 14px;
+    padding: 10px 10px;
+    width: 160px;
+    flex-shrink: 0;
+    color: var(--text);
+  }
+  .requests h3 {
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 8px;
+    color: var(--panel-border);
+  }
+  .request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .request {
+    background: var(--panel-2);
+    border: 1px solid var(--panel-soft);
+    border-radius: 8px;
+    padding: 6px 6px 4px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .request .req-crop { font-size: 20px; line-height: 1.1; }
+  .request .req-text { font-weight: bold; font-size: 11px; }
+  .request .req-progress {
+    font-size: 10px;
+    opacity: 0.7;
+  }
+  .req-progress-bar {
+    height: 4px;
+    background: var(--progress-track);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 3px 0;
+  }
+  .req-progress-fill {
+    height: 100%;
+    background: var(--btn-buy);
+    transition: width 0.3s;
+  }
+  .request .req-bonus {
+    color: var(--coins);
+    font-weight: bold;
+    font-size: 12px;
+  }
+  .req-skip {
+    font-size: 10px;
+    opacity: 0.5;
+    background: none;
+    border: none;
+    color: var(--text);
+    cursor: pointer;
+    margin-top: 2px;
+    text-decoration: underline;
+    font-family: inherit;
+  }
+  .req-skip:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <h2>🛒 Rewards</h2>
+    <div id="market"></div>
+  </aside>
+  <main>
+    <h1>Tiny Garden</h1>
+    <div class="subtitle">plant, wait, harvest, repeat</div>
+    <div class="hud">
+      <span class="coins">
+        <img src="coin.png" class="coin-icon" alt="coin">
+        <span id="coins">20</span>
+      </span>
+      <span class="bonus" id="bonus"></span>
+    </div>
+    <div class="view-tabs" id="viewTabs">
+      <button class="tab active" data-view="garden"><img src="sapling.png" alt="">Garden</button>
+      <button class="tab" data-view="supermarket" id="superTab" style="display:none;">🛒 Supermarket</button>
+    </div>
+    <div class="seeds garden-only" id="seeds"></div>
+    <div class="seeds supermarket-only" id="superSeeds" style="display:none;"></div>
+    <div class="play-area garden-only" id="gardenView">
+      <div class="requests" id="requests">
+        <h3>📋 Requests</h3>
+        <div class="request-list" id="requestList"></div>
+      </div>
+      <div class="garden" id="garden"></div>
+      <div id="animals"></div>
+    </div>
+    <div class="play-area supermarket-only" id="supermarketView" style="display:none;">
+      <div class="requests" id="superRequests">
+        <h3>📋 Requests</h3>
+        <div class="request-list" id="superRequestList"></div>
+      </div>
+      <div class="garden" id="stations"></div>
+      <div id="employees"></div>
+    </div>
+    <div class="help">
+      Pick a seed, click a dirt plot to plant. Click a wiggling crop to sell it. Buy upgrades from the Market on the left to expand your farm.
+    </div>
+  </main>
+  <button class="cheat-toggle" id="cheatToggle">⚙ dev</button>
+  <div class="cheat-panel" id="cheatPanel">
+    <h3>Garden Coins</h3>
+    <button data-pool="garden" data-amount="100">+100</button>
+    <button data-pool="garden" data-amount="1000">+1,000</button>
+    <button data-pool="garden" data-amount="10000">+10,000</button>
+    <button data-pool="garden" data-amount="100000">+100,000</button>
+    <button data-pool="garden" data-amount="1000000">+1,000,000</button>
+    <h3>Supermarket Coins</h3>
+    <button data-pool="super" data-amount="100">+100</button>
+    <button data-pool="super" data-amount="1000">+1,000</button>
+    <button data-pool="super" data-amount="10000">+10,000</button>
+    <button data-pool="super" data-amount="100000">+100,000</button>
+    <h3>Save</h3>
+    <button id="cheatReset" style="background:#c04848;">Reset game</button>
+  </div>
+  <button class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode"><img class="theme-icon" src="night.png" alt="dark mode"></button>
+  <div class="toast" id="toast"></div>
+
+<script>
+  const CROPS = {
+    potato:     { name: 'Potato',     icon: '<img class="crop-img" src="potato.png" alt="potato">', cost: 0,  growMs: 5000,  sell: 2,  unlocked: true  },
+    carrot:     { name: 'Carrot',     icon: '<img class="crop-img" src="carrot.png" alt="carrot">', cost: 5, growMs: 10000, sell: 10, unlocked: true },
+    strawberry: { name: 'Strawberry', icon: '<img class="crop-img" src="strawberry.png" alt="strawberry">', cost: 10, growMs: 15000, sell: 20, unlocked: true },
+    turnip:     { name: 'Turnip',     icon: '<img class="crop-img" src="turnip.png" alt="turnip">', cost: 20, growMs: 20000, sell: 40,  unlocked: false },
+    blueberry:  { name: 'Blueberry',  icon: '<img class="crop-img" src="blueberry.png" alt="blueberry">', cost: 40,    growMs: 25000, sell: 80,    unlocked: false },
+    cabbage:    { name: 'Cabbage',    icon: '<img class="crop-img" src="cabbage.png" alt="cabbage">',     cost: 80,    growMs: 30000, sell: 160,   unlocked: false },
+    tomato:     { name: 'Tomato',     icon: '<img class="crop-img" src="tomato.png" alt="tomato">',       cost: 160,   growMs: 35000, sell: 320,   unlocked: false },
+    pear:       { name: 'Pear',       icon: '<img class="crop-img" src="pear.png" alt="pear">',           cost: 320,   growMs: 40000, sell: 640,   unlocked: false },
+    corn:       { name: 'Corn',       icon: '<img class="crop-img" src="corn.png" alt="corn">',           cost: 640,   growMs: 45000, sell: 1280,  unlocked: false },
+    grape:      { name: 'Grape',      icon: '<img class="crop-img" src="grape.png" alt="grape">',         cost: 1280,  growMs: 50000, sell: 2560,  unlocked: false },
+    broccoli:   { name: 'Broccoli',   icon: '<img class="crop-img" src="broccoli.png" alt="broccoli">',   cost: 2560,  growMs: 55000, sell: 5120,  unlocked: false },
+    onion:      { name: 'Onion',      icon: '<img class="crop-img" src="onion.png" alt="onion">',         cost: 5120,  growMs: 60000, sell: 10240, unlocked: false },
+    apple:      { name: 'Apple',      icon: '<img class="crop-img" src="apple.png" alt="apple">',         cost: 10240, growMs: 65000, sell: 20480, unlocked: false },
+    cucumber:   { name: 'Cucumber',   icon: '<img class="crop-img" src="cucumber.png" alt="cucumber">',   cost: 20480, growMs: 70000, sell: 40960, unlocked: false },
+    lemon:      { name: 'Lemon',      icon: '<img class="crop-img" src="lemon.png" alt="lemon">',         cost: 40960, growMs: 75000, sell: 81920, unlocked: false },
+    cherry:     { name: 'Cherry',     icon: '🍒', cost: 1200000, growMs: 540000,  sell: 6500000,   unlocked: false },
+    kiwi:       { name: 'Kiwi',       icon: '🥝', cost: 10000000,  growMs: 1500000, sell: 65000000,   unlocked: false },
+    rose:       { name: 'Rose',       icon: '🌹', cost: 14000000,  growMs: 660000,  sell: 85000000,   unlocked: false },
+    tulip:      { name: 'Tulip',      icon: '🌷', cost: 40000000,  growMs: 1080000, sell: 240000000,  unlocked: false },
+    lotus:      { name: 'Lotus',      icon: '🪷', cost: 120000000, growMs: 1800000, sell: 800000000,  unlocked: false },
+  };
+
+  const ANIMALS = {
+    chicken: {
+      name: 'Henrietta', icon: '<img class="crop-img" src="chicken.png" alt="chicken">',
+      feedCost: 10, feedAmount: 30, drainMs: 240000,
+      productIcon: '<img class="crop-img" src="egg.png" alt="egg">', productPrice: 30, productLabel: 'fresh egg',
+      intervalMin: 25000, intervalMax: 45000,
+      levelUpBase: 400,
+      state: { alive: false, hunger: 100, lastTick: 0, nextProductAt: 0, productCount: 0, level: 1 },
+      boughtOnce: false,
+    },
+    cow: {
+      name: 'Bessie', icon: '<img class="crop-img" src="cow.png" alt="cow">',
+      feedCost: 20, feedAmount: 30, drainMs: 240000,
+      productIcon: '<img class="crop-img" src="milk.png" alt="milk">', productPrice: 90, productLabel: 'fresh milk',
+      intervalMin: 35000, intervalMax: 55000,
+      levelUpBase: 1800,
+      state: { alive: false, hunger: 100, lastTick: 0, nextProductAt: 0, productCount: 0, level: 1 },
+      boughtOnce: false,
+    },
+    pig: {
+      name: 'Truffles', icon: '<img class="crop-img" src="pig.png" alt="pig">',
+      feedCost: 50, feedAmount: 30, drainMs: 240000,
+      productIcon: '<img class="crop-img" src="mushroom.png" alt="truffle">', productPrice: 250, productLabel: 'truffle',
+      intervalMin: 45000, intervalMax: 65000,
+      levelUpBase: 8000,
+      state: { alive: false, hunger: 100, lastTick: 0, nextProductAt: 0, productCount: 0, level: 1 },
+      boughtOnce: false,
+    },
+    bee: {
+      name: 'Buzz', icon: '<img class="crop-img" src="bee.png" alt="bee">',
+      feedCost: 100, feedAmount: 30, drainMs: 240000,
+      productIcon: '<img class="crop-img" src="honey.png" alt="honey">', productPrice: 700, productLabel: 'honey',
+      intervalMin: 50000, intervalMax: 70000,
+      levelUpBase: 22000,
+      state: { alive: false, hunger: 100, lastTick: 0, nextProductAt: 0, productCount: 0, level: 1 },
+      boughtOnce: false,
+    },
+    unicorn: {
+      name: 'Sparkle', icon: '🦄',
+      feedCost: 250, feedAmount: 30, drainMs: 240000,
+      productIcon: '💎', productPrice: 1800, productLabel: 'diamond',
+      intervalMin: 60000, intervalMax: 90000,
+      levelUpBase: 50000,
+      state: { alive: false, hunger: 100, lastTick: 0, nextProductAt: 0, productCount: 0, level: 1 },
+      boughtOnce: false,
+    },
+    dragon: {
+      name: 'Ember', icon: '🐉',
+      feedCost: 800, feedAmount: 30, drainMs: 240000,
+      productIcon: '🏆', productPrice: 5000, productLabel: 'treasure',
+      intervalMin: 75000, intervalMax: 105000,
+      levelUpBase: 150000,
+      state: { alive: false, hunger: 100, lastTick: 0, nextProductAt: 0, productCount: 0, level: 1 },
+      boughtOnce: false,
+    },
+  };
+
+  function currentProductPrice(key) {
+    const a = ANIMALS[key];
+    return a.productPrice * a.state.level;
+  }
+  function levelUpCost(key) {
+    const a = ANIMALS[key];
+    return a.levelUpBase * Math.pow(2, a.state.level - 1);
+  }
+
+  const ITEMS = {
+    watering1:  { name: 'Rusty Watering Can',  icon: '<img class="crop-img" src="watering1.png" alt="watering can">',        cost: 1000,  desc: '−5s on all grow times',  owned: false, visible: () => true },
+    watering2:  { name: 'Copper Watering Can', icon: '<img class="crop-img" src="watering2.png" alt="copper watering can">', cost: 5000,  desc: '−10s on all grow times', owned: false, visible: () => ITEMS.watering1.owned },
+    watering3:  { name: 'Iron Watering Can',   icon: '<img class="crop-img" src="watering3.png" alt="iron watering can">',   cost: 10000, desc: '−15s on all grow times', owned: false, visible: () => ITEMS.watering2.owned },
+    watering4:  { name: 'Gold Watering Can',   icon: '<img class="crop-img" src="watering4.png" alt="gold watering can">',   cost: 20000, desc: '−20s on all grow times', owned: false, visible: () => ITEMS.watering3.owned },
+    watering5:  { name: 'Emerald Watering Can', icon: '<img class="crop-img" src="watering5.png" alt="emerald watering can">', cost: 50000, desc: '−30s on all grow times', owned: false, visible: () => ITEMS.watering4.owned },
+    watering6:  { name: 'Watering Can Lv 6', icon: '🌧️', cost: 600000,   desc: '−38s on all grow times', owned: false, visible: () => ITEMS.watering5.owned },
+    watering7:  { name: 'Watering Can Lv 7', icon: '⛲',  cost: 2000000,  desc: '−45s on all grow times', owned: false, visible: () => ITEMS.watering6.owned },
+    plough1:    { name: 'Rusty Hoe',         icon: '<img class="crop-img" src="hoe1.png" alt="hoe">',      cost: 1000,  desc: 'Harvest 4 crops per click', owned: false, visible: () => true },
+    plough2:    { name: 'Copper Hoe',        icon: '<img class="crop-img" src="hoe2.png" alt="hoe">',      cost: 5000,  desc: 'Harvest 5 crops per click', owned: false, visible: () => ITEMS.plough1.owned },
+    plough3:    { name: 'Iron Hoe',          icon: '<img class="crop-img" src="hoe3.png" alt="hoe">',      cost: 10000, desc: 'Harvest 6 crops per click', owned: false, visible: () => ITEMS.plough2.owned },
+    plough4:    { name: 'Gold Hoe',          icon: '<img class="crop-img" src="hoe4.png" alt="gold hoe">', cost: 20000, desc: 'Harvest 7 crops per click', owned: false, visible: () => ITEMS.plough3.owned },
+    plough5:    { name: 'Emerald Hoe',       icon: '<img class="crop-img" src="hoe5.png" alt="emerald hoe">', cost: 50000, desc: 'Harvest 8 crops per click', owned: false, visible: () => ITEMS.plough4.owned },
+    plough6:    { name: 'Hoe Lv 6',          icon: '🚜',  cost: 5000000,  desc: 'Harvest 9 crops per click',  owned: false, visible: () => ITEMS.plough5.owned },
+    plough7:    { name: 'Hoe Lv 7',          icon: '🚜',  cost: 15000000, desc: 'Harvest 10 crops per click', owned: false, visible: () => ITEMS.plough6.owned },
+    expansion5: { name: '5×5 Expansion',     icon: '<img class="crop-img" src="expansion5.png" alt="5x5 expansion">', cost: 2000,   desc: 'Bigger garden plot', owned: false, visible: () => true },
+    expansion6: { name: '6×6 Expansion',     icon: '<img class="crop-img" src="expansion6.png" alt="6x6 expansion">', cost: 10000,  desc: 'Even bigger garden', owned: false, visible: () => ITEMS.expansion5.owned },
+    expansion7: { name: '7×7 Expansion',     icon: '<img class="crop-img" src="expansion7.png" alt="7x7 expansion">', cost: 20000,  desc: 'A sprawling farm',   owned: false, visible: () => ITEMS.expansion6.owned },
+    expansion8: { name: '8×8 Expansion',     icon: '<img class="crop-img" src="expansion8.png" alt="8x8 expansion">', cost: 50000,  desc: 'A grand homestead',  owned: false, visible: () => ITEMS.expansion7.owned },
+    supermarket:{ name: 'Supermarket',        icon: '🛒',                                                              cost: 100000, desc: 'Unlock the Supermarket tab', owned: false, visible: () => ITEMS.expansion8.owned },
+    chicken:    { name: 'Chicken',           icon: '<img class="crop-img" src="chicken.png" alt="chicken">', cost: 900,   desc: 'Lays eggs over time',          owned: false, visible: () => !ANIMALS.chicken.state.alive },
+    cow:        { name: 'Cow',               icon: '<img class="crop-img" src="cow.png" alt="cow">',         cost: 4500,  desc: 'Produces milk over time',      owned: false, visible: () => ANIMALS.chicken.boughtOnce && !ANIMALS.cow.state.alive },
+    pig:        { name: 'Pig',               icon: '<img class="crop-img" src="pig.png" alt="pig">',         cost: 8500,  desc: 'Sniffs out truffles',          owned: false, visible: () => ANIMALS.cow.boughtOnce && !ANIMALS.pig.state.alive },
+    bee:        { name: 'Bee',               icon: '<img class="crop-img" src="bee.png" alt="bee">',         cost: 15000, desc: 'Makes honey over time',        owned: false, visible: () => ANIMALS.pig.boughtOnce && !ANIMALS.bee.state.alive },
+    unicorn:    { name: 'Unicorn',           icon: '🦄',                                                     cost: 45000, desc: 'Drops diamonds ✨',           owned: false, visible: () => ANIMALS.bee.boughtOnce && !ANIMALS.unicorn.state.alive },
+    dragon:     { name: 'Dragon',            icon: '🐉',                                                     cost: 75000, desc: 'Hoards treasure 🏆',          owned: false, visible: () => ANIMALS.unicorn.boughtOnce && !ANIMALS.dragon.state.alive },
+    seedTurnip: { name: 'Turnip Seeds',       icon: '<img class="crop-img" src="turnip.png" alt="turnip">', cost: 80,  desc: 'Unlock turnip',    owned: false, visible: () => true, unlocks: 'turnip' },
+    seedBlue:     { name: 'Blueberry Seeds',  icon: '<img class="crop-img" src="blueberry.png" alt="blueberry">', cost: 160,    desc: 'Unlock blueberry', owned: false, visible: () => true, unlocks: 'blueberry' },
+    seedCabbage:  { name: 'Cabbage Seeds',    icon: '<img class="crop-img" src="cabbage.png" alt="cabbage">',     cost: 320,    desc: 'Unlock cabbage',   owned: false, visible: () => true, unlocks: 'cabbage' },
+    seedTomato:   { name: 'Tomato Seeds',     icon: '<img class="crop-img" src="tomato.png" alt="tomato">',       cost: 640,    desc: 'Unlock tomato',    owned: false, visible: () => allTierOwned(1), unlocks: 'tomato' },
+    seedPear:     { name: 'Pear Seeds',       icon: '<img class="crop-img" src="pear.png" alt="pear">',           cost: 1280,   desc: 'Unlock pear',      owned: false, visible: () => allTierOwned(1), unlocks: 'pear' },
+    seedCorn:     { name: 'Corn Seeds',       icon: '<img class="crop-img" src="corn.png" alt="corn">',           cost: 2560,   desc: 'Unlock corn',      owned: false, visible: () => allTierOwned(1), unlocks: 'corn' },
+    seedGrape:    { name: 'Grape Seeds',      icon: '<img class="crop-img" src="grape.png" alt="grape">',         cost: 5120,   desc: 'Unlock grape',     owned: false, visible: () => allTierOwned(2), unlocks: 'grape' },
+    seedBroccoli: { name: 'Broccoli Seeds',   icon: '<img class="crop-img" src="broccoli.png" alt="broccoli">',   cost: 10240,  desc: 'Unlock broccoli',  owned: false, visible: () => allTierOwned(2), unlocks: 'broccoli' },
+    seedOnion:    { name: 'Onion Seeds',      icon: '<img class="crop-img" src="onion.png" alt="onion">',         cost: 20480,  desc: 'Unlock onion',     owned: false, visible: () => allTierOwned(2), unlocks: 'onion' },
+    seedApple:    { name: 'Apple Seeds',      icon: '<img class="crop-img" src="apple.png" alt="apple">',         cost: 40960,  desc: 'Unlock apple',     owned: false, visible: () => allTierOwned(3), unlocks: 'apple' },
+    seedCucumber: { name: 'Cucumber Seeds',   icon: '<img class="crop-img" src="cucumber.png" alt="cucumber">',   cost: 81920,  desc: 'Unlock cucumber',  owned: false, visible: () => allTierOwned(3), unlocks: 'cucumber' },
+    seedLemon:    { name: 'Lemon Seeds',      icon: '<img class="crop-img" src="lemon.png" alt="lemon">',         cost: 163840, desc: 'Unlock lemon',     owned: false, visible: () => allTierOwned(3), unlocks: 'lemon' },
+    seedCherry: { name: 'Cherry Seeds',        icon: '🍒',  cost: 13000000, desc: 'Unlock cherry',     owned: false, visible: () => allTierOwned(4), unlocks: 'cherry' },
+    seedKiwi:   { name: 'Kiwi Seeds',          icon: '🥝',  cost: 95000000,   desc: 'Unlock kiwi',       owned: false, visible: () => allTierOwned(4), unlocks: 'kiwi' },
+    seedRose:   { name: 'Rose Seeds',          icon: '🌹',  cost: 180000000,  desc: 'Unlock rose',       owned: false, visible: () => allTierOwned(5), unlocks: 'rose' },
+    seedTulip:  { name: 'Tulip Seeds',         icon: '🌷',  cost: 500000000,  desc: 'Unlock tulip',      owned: false, visible: () => allTierOwned(5), unlocks: 'tulip' },
+    seedLotus:  { name: 'Lotus Seeds',         icon: '🪷',  cost: 1500000000, desc: 'Unlock lotus',      owned: false, visible: () => allTierOwned(5), unlocks: 'lotus' },
+  };
+
+  function allTierOwned(tier) {
+    if (tier === 1) return ITEMS.seedTurnip.owned && ITEMS.seedBlue.owned && ITEMS.seedCabbage.owned;
+    if (tier === 2) return ITEMS.seedTomato.owned && ITEMS.seedPear.owned && ITEMS.seedCorn.owned;
+    if (tier === 3) return ITEMS.seedGrape.owned && ITEMS.seedBroccoli.owned && ITEMS.seedOnion.owned;
+    if (tier === 4) return ITEMS.seedApple.owned && ITEMS.seedCucumber.owned && ITEMS.seedLemon.owned;
+    if (tier === 5) return ITEMS.seedCherry.owned && ITEMS.seedKiwi.owned;
+    return false;
+  }
+
+  // --- Supermarket (recipes & store) ---
+  const RECIPES = {
+    bread:     { name: 'Bread',     icon: '🍞', cost: 5,    prepMs: 10000,  sell: 12,    unlocked: true  },
+    coffee:    { name: 'Coffee',    icon: '☕', cost: 15,   prepMs: 20000,  sell: 38,    unlocked: true  },
+    butter:    { name: 'Butter',    icon: '🧈', cost: 40,   prepMs: 45000,  sell: 110,   unlocked: true  },
+    croissant: { name: 'Croissant', icon: '🥐', cost: 100,  prepMs: 35000,  sell: 280,   unlocked: false },
+    juice:     { name: 'Juice',     icon: '🧃', cost: 250,  prepMs: 55000,  sell: 720,   unlocked: false },
+    jam:       { name: 'Jam',       icon: '🍯', cost: 600,  prepMs: 90000,  sell: 1800,  unlocked: false },
+    sandwich:  { name: 'Sandwich',  icon: '🥪', cost: 1500, prepMs: 80000,  sell: 4800,  unlocked: false },
+    canned:    { name: 'Canned Veg',icon: '🥫', cost: 4000, prepMs: 130000, sell: 13500, unlocked: false },
+    cheese:    { name: 'Cheese',    icon: '🧀', cost: 10000,prepMs: 200000, sell: 36000, unlocked: false },
+  };
+
+  function allSuperTier1Owned() {
+    return SUPER_ITEMS.recipeCrois.owned && SUPER_ITEMS.recipeJuice.owned && SUPER_ITEMS.recipeJam.owned;
+  }
+
+  const SUPER_ITEMS = {
+    mixer1:      { name: 'Mixer',          icon: '🥣', cost: 400,   desc: '−5s on all prep times',  owned: false, visible: () => true },
+    mixer2:      { name: 'Mixer Lv 2',     icon: '🍶', cost: 2000,  desc: '−10s on all prep times', owned: false, visible: () => SUPER_ITEMS.mixer1.owned },
+    mixer3:      { name: 'Mixer Lv 3',     icon: '⚗️', cost: 8000,    desc: '−15s on all prep times', owned: false, visible: () => SUPER_ITEMS.mixer2.owned },
+    mixer4:      { name: 'Mixer Lv 4',     icon: '🍷', cost: 35000,   desc: '−20s on all prep times', owned: false, visible: () => SUPER_ITEMS.mixer3.owned },
+    storeExp5:   { name: '5×5 Stations',   icon: '🏪', cost: 4000,    desc: 'More prep stations',     owned: false, visible: () => true },
+    storeExp6:   { name: '6×6 Stations',   icon: '🏬', cost: 18000,   desc: 'Even more stations',     owned: false, visible: () => SUPER_ITEMS.storeExp5.owned },
+    storeExp7:   { name: '7×7 Stations',   icon: '🏨', cost: 80000,   desc: 'A grand emporium',       owned: false, visible: () => SUPER_ITEMS.storeExp6.owned },
+    tray1:       { name: 'Serving Tray',   icon: '🍽️', cost: 6000,   desc: 'Sell 4 items per click', owned: false, visible: () => true },
+    tray2:       { name: 'Tray Lv 2',      icon: '🍽️', cost: 30000,  desc: 'Sell 5 items per click', owned: false, visible: () => SUPER_ITEMS.tray1.owned },
+    tray3:       { name: 'Tray Lv 3',      icon: '🍽️', cost: 120000, desc: 'Sell 6 items per click', owned: false, visible: () => SUPER_ITEMS.tray2.owned },
+    cashier:     { name: 'Cashier',        icon: '💵', cost: 8000,    desc: 'Penny auto-sells ready items', owned: false, visible: () => true },
+    baker:       { name: 'Baker',          icon: '🧑‍🍳', cost: 25000, desc: 'Chef Bert auto-preps empty stations', owned: false, visible: () => SUPER_ITEMS.cashier.owned },
+    recipeCrois: { name: 'Pastry Pack',    icon: '🥐', cost: 900,     desc: 'Unlock croissant',       owned: false, visible: () => true, unlocks: 'croissant' },
+    recipeJuice: { name: 'Juice Pack',     icon: '🧃', cost: 3000,    desc: 'Unlock juice',           owned: false, visible: () => true, unlocks: 'juice' },
+    recipeJam:   { name: 'Jam Pack',       icon: '🍯', cost: 12000,   desc: 'Unlock jam',             owned: false, visible: () => true, unlocks: 'jam' },
+    recipeSand:  { name: 'Sandwich Pack',  icon: '🥪', cost: 25000,   desc: 'Unlock sandwich',        owned: false, visible: () => allSuperTier1Owned(), unlocks: 'sandwich' },
+    recipeCan:   { name: 'Canning Pack',   icon: '🥫', cost: 70000,   desc: 'Unlock canned veggies',  owned: false, visible: () => allSuperTier1Owned(), unlocks: 'canned' },
+    recipeChz:   { name: 'Cheese Pack',    icon: '🧀', cost: 200000,  desc: 'Unlock cheese',          owned: false, visible: () => allSuperTier1Owned(), unlocks: 'cheese' },
+  };
+
+  let currentView = 'garden';
+  let selectedRecipe = 'bread';
+  let stationGridSize = 4;
+  let stations = Array.from({length: 16}, () => ({ recipe: null, prepStarted: 0 }));
+
+  const EMPLOYEES = {
+    cashier: {
+      name: 'Penny', icon: '💵', title: 'Cashier',
+      role: 'Auto-sells ready items',
+      intervalMin: 18000, intervalMax: 28000,
+      levelUpBase: 5000,
+      state: { nextActionAt: 0, level: 1 },
+    },
+    baker: {
+      name: 'Chef Bert', icon: '🧑‍🍳', title: 'Baker',
+      role: 'Auto-preps empty stations',
+      intervalMin: 22000, intervalMax: 38000,
+      levelUpBase: 15000,
+      state: { nextActionAt: 0, level: 1 },
+    },
+  };
+  function employeeOwned(key) {
+    return SUPER_ITEMS[key] && SUPER_ITEMS[key].owned;
+  }
+  function employeeLevelUpCost(key) {
+    const e = EMPLOYEES[key];
+    return e.levelUpBase * Math.pow(2, e.state.level - 1);
+  }
+
+  let gardenCoins = 20;
+  let superCoins = 50;
+  function currentCoins() {
+    return currentView === 'garden' ? gardenCoins : superCoins;
+  }
+  let selected = 'carrot';
+  let gridSize = 4;
+  let plots = Array.from({length: 16}, () => ({ crop: null, plantedAt: 0 }));
+
+  const coinsEl = document.getElementById('coins');
+  const bonusEl = document.getElementById('bonus');
+  const seedsEl = document.getElementById('seeds');
+  const gardenEl = document.getElementById('garden');
+  const marketEl = document.getElementById('market');
+  const animalsEl = document.getElementById('animals');
+  const toastEl = document.getElementById('toast');
+  const themeToggle = document.getElementById('themeToggle');
+  const requestsEl = document.getElementById('requests');
+  const requestListEl = document.getElementById('requestList');
+  const superSeedsEl = document.getElementById('superSeeds');
+  const stationsEl = document.getElementById('stations');
+  const superRequestListEl = document.getElementById('superRequestList');
+  const superTab = document.getElementById('superTab');
+  const employeesEl = document.getElementById('employees');
+
+  // Request board
+  const REQUESTS_MAX = 3;
+  let activeRequests = [];
+  let nextRequestId = 1;
+  function requestBoardUnlocked() { return true; }
+
+  function generateRequest() {
+    const unlocked = Object.entries(CROPS).filter(([_, c]) => c.unlocked);
+    if (!unlocked.length) return null;
+    const [key, c] = unlocked[Math.floor(Math.random() * unlocked.length)];
+    const needed = 3 + Math.floor(Math.random() * 6); // 3–8
+    const multiplier = 0.6 + Math.random() * 0.6; // 0.6–1.2
+    const bonus = Math.max(1, Math.floor(c.sell * needed * multiplier));
+    return { id: nextRequestId++, crop: key, needed, remaining: needed, bonus };
+  }
+
+  function fillRequests() {
+    while (activeRequests.length < REQUESTS_MAX) {
+      const r = generateRequest();
+      if (!r) break;
+      activeRequests.push(r);
+    }
+  }
+
+  function renderRequests() {
+    if (!requestBoardUnlocked()) return;
+    requestListEl.innerHTML = '';
+    for (const r of activeRequests) {
+      const c = CROPS[r.crop];
+      const filled = r.needed - r.remaining;
+      const pct = (filled / r.needed) * 100;
+      const div = document.createElement('div');
+      div.className = 'request';
+      div.innerHTML = `
+        <div class="req-crop">${c.icon}</div>
+        <div class="req-text">${r.needed} × ${c.name}</div>
+        <div class="req-progress-bar"><div class="req-progress-fill" style="width:${pct}%"></div></div>
+        <div class="req-progress">${filled}/${r.needed}</div>
+        <div class="req-bonus">+${r.bonus.toLocaleString()}${COIN_IMG}</div>
+        <button class="req-skip">skip</button>
+      `;
+      div.querySelector('.req-skip').onclick = () => {
+        activeRequests = activeRequests.filter(x => x.id !== r.id);
+        fillRequests();
+        renderRequests();
+      };
+      requestListEl.appendChild(div);
+    }
+  }
+
+  function onHarvest(cropKey) {
+    if (!requestBoardUnlocked()) return;
+    for (const r of activeRequests) {
+      if (r.crop === cropKey && r.remaining > 0) {
+        r.remaining--;
+        if (r.remaining === 0) {
+          gardenCoins += r.bonus;
+          toast(`📋 Request done! +${r.bonus.toLocaleString()}${COIN_IMG}`);
+          activeRequests = activeRequests.filter(x => x.id !== r.id);
+        }
+        break;
+      }
+    }
+    fillRequests();
+    renderRequests();
+  }
+
+  // --- Save / Load ---
+  const SAVE_KEY = 'tinyGardenSave';
+  let lastSave = 0;
+
+  function saveGame() {
+    try {
+      const data = {
+        v: 1,
+        gardenCoins, superCoins,
+        selected, selectedRecipe,
+        gridSize, stationGridSize,
+        plots, stations,
+        currentView,
+        activeRequests, activeSuperRequests,
+        nextRequestId, nextSuperRequestId,
+        crops:    Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { unlocked: c.unlocked }])),
+        recipes:  Object.fromEntries(Object.entries(RECIPES).map(([k, r]) => [k, { unlocked: r.unlocked }])),
+        items:    Object.fromEntries(Object.entries(ITEMS).map(([k, it]) => [k, { owned: it.owned }])),
+        superItems: Object.fromEntries(Object.entries(SUPER_ITEMS).map(([k, it]) => [k, { owned: it.owned }])),
+        animals:  Object.fromEntries(Object.entries(ANIMALS).map(([k, a]) => [k, { boughtOnce: a.boughtOnce, state: { ...a.state } }])),
+        employees:Object.fromEntries(Object.entries(EMPLOYEES).map(([k, e]) => [k, { state: { ...e.state } }])),
+        savedAt: Date.now(),
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function loadGame() {
+    let raw;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    let data;
+    try { data = JSON.parse(raw); } catch (e) { return false; }
+    if (!data || data.v !== 1) return false;
+
+    gardenCoins = data.gardenCoins ?? 20;
+    superCoins  = data.superCoins  ?? 50;
+    selected    = data.selected    || 'potato';
+    selectedRecipe = data.selectedRecipe || 'bread';
+    gridSize    = data.gridSize    || 4;
+    stationGridSize = data.stationGridSize || 4;
+    currentView = data.currentView || 'garden';
+    nextRequestId      = data.nextRequestId      || 1;
+    nextSuperRequestId = data.nextSuperRequestId || 1;
+
+    // Clear stale crop/recipe refs from plots/stations
+    plots    = (data.plots    || []).map(p => p.crop   && !CROPS[p.crop]      ? { crop: null,   plantedAt: 0 }   : p);
+    stations = (data.stations || []).map(s => s.recipe && !RECIPES[s.recipe]  ? { recipe: null, prepStarted: 0 } : s);
+
+    // Same filtering for request boards
+    activeRequests      = (data.activeRequests      || []).filter(r => CROPS[r.crop]);
+    activeSuperRequests = (data.activeSuperRequests || []).filter(r => RECIPES[r.recipe]);
+
+    if (data.crops)    for (const [k, v] of Object.entries(data.crops))    if (CROPS[k])    CROPS[k].unlocked = !!v.unlocked;
+    if (data.recipes)  for (const [k, v] of Object.entries(data.recipes))  if (RECIPES[k])  RECIPES[k].unlocked = !!v.unlocked;
+    if (data.items)    for (const [k, v] of Object.entries(data.items))    if (ITEMS[k])    ITEMS[k].owned = !!v.owned;
+    if (data.superItems) for (const [k, v] of Object.entries(data.superItems)) if (SUPER_ITEMS[k]) SUPER_ITEMS[k].owned = !!v.owned;
+    if (data.animals) for (const [k, v] of Object.entries(data.animals)) {
+      if (!ANIMALS[k]) continue;
+      ANIMALS[k].boughtOnce = !!v.boughtOnce;
+      if (v.state) Object.assign(ANIMALS[k].state, v.state);
+    }
+    if (data.employees) for (const [k, v] of Object.entries(data.employees)) {
+      if (!EMPLOYEES[k]) continue;
+      if (v.state) Object.assign(EMPLOYEES[k].state, v.state);
+    }
+    return true;
+  }
+
+  function resetGame() {
+    if (!confirm('Wipe all save data and start over?')) return;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    location.reload();
+  }
+
+  // Cheat menu
+  const cheatToggle = document.getElementById('cheatToggle');
+  const cheatPanel = document.getElementById('cheatPanel');
+  cheatToggle.onclick = () => cheatPanel.classList.toggle('open');
+  cheatPanel.querySelectorAll('button[data-amount]').forEach(btn => {
+    btn.onclick = () => {
+      const amount = parseInt(btn.dataset.amount, 10);
+      if (btn.dataset.pool === 'garden') gardenCoins += amount;
+      else superCoins += amount;
+      update();
+      renderMarket();
+    };
+  });
+  document.getElementById('cheatReset').onclick = resetGame;
+
+  // Theme toggle
+  themeToggle.onclick = () => {
+    document.body.classList.toggle('dark');
+    const dark = document.body.classList.contains('dark');
+    themeToggle.innerHTML = dark ? '<img class="theme-icon" src="day.png" alt="light mode">' : '<img class="theme-icon" src="night.png" alt="dark mode">';
+    themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  };
+
+  function ploughLevel() {
+    if (ITEMS.plough7.owned) return 7;
+    if (ITEMS.plough6.owned) return 6;
+    if (ITEMS.plough5.owned) return 5;
+    if (ITEMS.plough4.owned) return 4;
+    if (ITEMS.plough3.owned) return 3;
+    if (ITEMS.plough2.owned) return 2;
+    if (ITEMS.plough1.owned) return 1;
+    return 0;
+  }
+  function harvestBatchSize() {
+    const lvl = ploughLevel();
+    return lvl > 0 ? 3 + lvl : 1;
+  }
+
+  function growReduction() {
+    if (ITEMS.watering7.owned) return 45000;
+    if (ITEMS.watering6.owned) return 38000;
+    if (ITEMS.watering5.owned) return 30000;
+    if (ITEMS.watering4.owned) return 20000;
+    if (ITEMS.watering3.owned) return 15000;
+    if (ITEMS.watering2.owned) return 10000;
+    if (ITEMS.watering1.owned) return 5000;
+    return 0;
+  }
+  function growMsFor(key) {
+    return Math.max(1000, CROPS[key].growMs - growReduction());
+  }
+
+  const COIN_IMG = '<img class="coin-inline" src="coin.png" alt="coin">';
+  function toast(msg) {
+    toastEl.innerHTML = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 1100);
+  }
+
+  function renderSeeds() {
+    seedsEl.innerHTML = '';
+    const unlocked = Object.entries(CROPS).filter(([_, c]) => c.unlocked);
+    if (!unlocked.find(([k]) => k === selected)) selected = unlocked[0][0];
+    for (const [key, c] of unlocked) {
+      const btn = document.createElement('button');
+      btn.className = 'seed' + (selected === key ? ' selected' : '');
+      const gs = (growMsFor(key) / 1000).toFixed(1).replace(/\.0$/, '');
+      btn.innerHTML = `
+        <span class="icon">${c.icon}</span>
+        <span class="name">${c.name}</span>
+        <div class="info">${c.cost.toLocaleString()}${COIN_IMG} · ${gs}s · ${c.sell.toLocaleString()}${COIN_IMG}</div>
+      `;
+      btn.onclick = () => { selected = key; renderSeeds(); };
+      seedsEl.appendChild(btn);
+    }
+  }
+
+  function renderMarket() {
+    marketEl.innerHTML = '';
+    const set = currentView === 'garden' ? ITEMS : SUPER_ITEMS;
+    const visible = Object.entries(set).filter(([k, it]) => !it.owned && it.visible());
+    if (!visible.length) {
+      marketEl.innerHTML = '<div class="market-empty">✨ everything purchased — happy growing!</div>';
+      return;
+    }
+    for (const [key, it] of visible) {
+      const card = document.createElement('div');
+      card.className = 'item';
+      card.innerHTML = `
+        <span class="item-icon">${it.icon}</span>
+        <span class="item-name">${it.name}</span>
+        <span class="item-desc">${it.desc}</span>
+        <button ${currentCoins() < it.cost ? 'disabled' : ''}>${it.cost.toLocaleString()}${COIN_IMG}</button>
+      `;
+      card.querySelector('button').onclick = () => buyItem(key);
+      marketEl.appendChild(card);
+    }
+  }
+
+  function buyItem(key) {
+    const inGarden = key in ITEMS;
+    const set = inGarden ? ITEMS : SUPER_ITEMS;
+    const it = set[key];
+    const pool = inGarden ? gardenCoins : superCoins;
+    if (!it || it.owned || pool < it.cost) return;
+    if (inGarden) gardenCoins -= it.cost; else superCoins -= it.cost;
+    if (inGarden) {
+      if (key === 'chicken' || key === 'cow' || key === 'pig' || key === 'bee' || key === 'unicorn' || key === 'dragon') {
+        spawnAnimal(key);
+      } else {
+        it.owned = true;
+        if (key === 'supermarket') {
+          superTab.style.display = '';
+        }
+      }
+      if (key === 'expansion5') expandGarden(5);
+      if (key === 'expansion6') expandGarden(6);
+      if (key === 'expansion7') expandGarden(7);
+      if (key === 'expansion8') expandGarden(8);
+      if (it.unlocks) CROPS[it.unlocks].unlocked = true;
+    } else {
+      it.owned = true;
+      if (key === 'storeExp5') expandSupermarket(5);
+      if (key === 'storeExp6') expandSupermarket(6);
+      if (key === 'storeExp7') expandSupermarket(7);
+      if (key === 'cashier' || key === 'baker') {
+        scheduleEmployeeAction(key);
+        buildEmployeesUI();
+      }
+      if (it.unlocks) RECIPES[it.unlocks].unlocked = true;
+    }
+    toast(`bought ${it.name}!`);
+    update();
+    renderSeeds();
+    renderSuperSeeds();
+    renderMarket();
+    renderBonus();
+  }
+
+  function renderBonus() {
+    const tags = [];
+    const bonusImg = (src) => `<img class="crop-img" src="${src}" alt="">`;
+    if (ITEMS.watering7.owned) tags.push('⛲ −45s');
+    else if (ITEMS.watering6.owned) tags.push('🌧️ −38s');
+    else if (ITEMS.watering5.owned) tags.push(`${bonusImg('watering5.png')} −30s`);
+    else if (ITEMS.watering4.owned) tags.push(`${bonusImg('watering4.png')} −20s`);
+    else if (ITEMS.watering3.owned) tags.push(`${bonusImg('watering3.png')} −15s`);
+    else if (ITEMS.watering2.owned) tags.push(`${bonusImg('watering2.png')} −10s`);
+    else if (ITEMS.watering1.owned) tags.push(`${bonusImg('watering1.png')} −5s`);
+    const pl = ploughLevel();
+    if (pl > 0) {
+      const hoeImg = pl <= 5 ? bonusImg(`hoe${pl}.png`) : '🚜';
+      tags.push(`${hoeImg} Lv${pl}`);
+    }
+    if (ITEMS.expansion8.owned) tags.push(`${bonusImg('expansion8.png')} 8×8`);
+    else if (ITEMS.expansion7.owned) tags.push(`${bonusImg('expansion7.png')} 7×7`);
+    else if (ITEMS.expansion6.owned) tags.push(`${bonusImg('expansion6.png')} 6×6`);
+    else if (ITEMS.expansion5.owned) tags.push(`${bonusImg('expansion5.png')} 5×5`);
+    for (const key of Object.keys(ANIMALS)) {
+      const a = ANIMALS[key];
+      if (a.state.alive) tags.push(`${a.icon} Lv${a.state.level}`);
+    }
+    // Supermarket bonuses
+    if (SUPER_ITEMS.mixer4.owned) tags.push('🍷 −20s prep');
+    else if (SUPER_ITEMS.mixer3.owned) tags.push('⚗️ −15s prep');
+    else if (SUPER_ITEMS.mixer2.owned) tags.push('🍶 −10s prep');
+    else if (SUPER_ITEMS.mixer1.owned) tags.push('🥣 −5s prep');
+    const tl = trayLevel();
+    if (tl > 0) tags.push(`🍽️ Lv${tl}`);
+    if (SUPER_ITEMS.storeExp7.owned) tags.push('🏨 7×7 store');
+    else if (SUPER_ITEMS.storeExp6.owned) tags.push('🏬 6×6 store');
+    else if (SUPER_ITEMS.storeExp5.owned) tags.push('🏪 5×5 store');
+    for (const key of Object.keys(EMPLOYEES)) {
+      if (employeeOwned(key)) tags.push(`${EMPLOYEES[key].icon} Lv${EMPLOYEES[key].state.level}`);
+    }
+    bonusEl.innerHTML = tags.join(' · ');
+  }
+
+  function stageIcon(plot, now) {
+    if (!plot.crop) return '';
+    const c = CROPS[plot.crop];
+    const elapsed = now - plot.plantedAt;
+    const grow = growMsFor(plot.crop);
+    if (elapsed >= grow) return c.icon;
+    const pct = elapsed / grow;
+    if (pct < 0.4) return '<img class="crop-img" src="sprout.png" alt="sprout">';
+    return '<img class="crop-img" src="sapling.png" alt="sapling">';
+  }
+
+  function handlePlot(i) {
+    const plot = plots[i];
+    const now = Date.now();
+    if (plot.crop) {
+      const c = CROPS[plot.crop];
+      if (now - plot.plantedAt >= growMsFor(plot.crop)) {
+        // Harvest this plot + extras up to batch size
+        const batchSize = harvestBatchSize();
+        let harvested = 0;
+        let totalCoins = 0;
+        const cropKey = plot.crop;
+        const firstSell = c.sell;
+        gardenCoins += firstSell;
+        totalCoins += firstSell;
+        plot.crop = null;
+        plot.plantedAt = 0;
+        harvested++;
+        onHarvest(cropKey);
+        if (batchSize > 1) {
+          for (let j = 0; j < plots.length && harvested < batchSize; j++) {
+            if (j === i) continue;
+            const other = plots[j];
+            if (!other.crop) continue;
+            if (now - other.plantedAt < growMsFor(other.crop)) continue;
+            const ok = other.crop;
+            const oc = CROPS[ok];
+            gardenCoins += oc.sell;
+            totalCoins += oc.sell;
+            other.crop = null;
+            other.plantedAt = 0;
+            harvested++;
+            onHarvest(ok);
+          }
+        }
+        if (harvested > 1) {
+          toast(`🚜 +${totalCoins.toLocaleString()}${COIN_IMG} from ${harvested} crops!`);
+        } else {
+          toast(`+${firstSell.toLocaleString()}${COIN_IMG} ${c.name}!`);
+        }
+      } else {
+        toast('still growing...');
+      }
+    } else {
+      const c = CROPS[selected];
+      if (!c.unlocked) { toast('locked'); return; }
+      if (gardenCoins < c.cost) { toast('not enough coins'); return; }
+      gardenCoins -= c.cost;
+      plot.crop = selected;
+      plot.plantedAt = now;
+    }
+    update();
+    renderMarket();
+  }
+
+  function buildGarden() {
+    gardenEl.innerHTML = '';
+    gardenEl.style.gridTemplateColumns = `repeat(${gridSize}, 72px)`;
+    const total = gridSize * gridSize;
+    while (plots.length < total) plots.push({ crop: null, plantedAt: 0 });
+    for (let i = 0; i < total; i++) {
+      const p = document.createElement('div');
+      p.className = 'plot';
+      p.onclick = () => handlePlot(i);
+      p.innerHTML = `<img class="progress-img" alt=""><span class="crop"></span>`;
+      gardenEl.appendChild(p);
+    }
+  }
+
+  function expandGarden(size) {
+    gridSize = size;
+    buildGarden();
+  }
+
+  // --- Animals ---
+  function scheduleNextProduct(key, now) {
+    const a = ANIMALS[key];
+    a.state.nextProductAt = now + a.intervalMin + Math.random() * (a.intervalMax - a.intervalMin);
+  }
+
+  function spawnAnimal(key) {
+    const a = ANIMALS[key];
+    a.state.alive = true;
+    a.state.hunger = 100;
+    a.state.lastTick = Date.now();
+    a.state.productCount = 0;
+    a.state.level = 1;
+    scheduleNextProduct(key, Date.now());
+    a.boughtOnce = true;
+    buildAnimalsUI();
+  }
+
+  function buildAnimalsUI() {
+    animalsEl.innerHTML = '';
+    for (const key of Object.keys(ANIMALS)) {
+      const a = ANIMALS[key];
+      if (!a.state.alive) continue;
+      const div = document.createElement('div');
+      const variant = key === 'unicorn' ? ' unicorn'
+        : key === 'bee' ? ' bee'
+        : key === 'dragon' ? ' dragon'
+        : '';
+      div.className = 'coop' + variant;
+      div.dataset.key = key;
+      div.innerHTML = `
+        <div class="pet">${a.icon}</div>
+        <div class="pet-name">${a.name}</div>
+        <div class="pet-meta">Lv <span class="pet-level">1</span> · sells <span class="pet-price">${a.productPrice}</span>${COIN_IMG}</div>
+        <button class="levelup-btn" style="width:100%;padding:5px;border:none;border-radius:6px;color:white;font-family:inherit;font-weight:bold;font-size:11px;cursor:pointer;">Lv↑ <span class="lvup-cost"></span>${COIN_IMG}</button>
+        <div class="product-slot" style="height:30px;display:flex;align-items:center;"></div>
+      `;
+      div.querySelector('.levelup-btn').onclick = () => levelUpAnimal(key);
+      animalsEl.appendChild(div);
+    }
+  }
+
+  function levelUpAnimal(key) {
+    const a = ANIMALS[key];
+    if (!a.state.alive) return;
+    const cost = levelUpCost(key);
+    if (gardenCoins < cost) { toast('not enough coins'); return; }
+    gardenCoins -= cost;
+    a.state.level += 1;
+    toast(`${a.name} → Lv ${a.state.level}!`);
+    update();
+    renderMarket();
+    renderBonus();
+  }
+
+  function collectProduct(key) {
+    const a = ANIMALS[key];
+    if (a.state.productCount <= 0) return;
+    const n = a.state.productCount;
+    const unit = currentProductPrice(key);
+    const total = n * unit;
+    gardenCoins += total;
+    a.state.productCount = 0;
+    const label = n > 1 ? `${n} × ${a.productLabel}s` : a.productLabel;
+    toast(`+${total.toLocaleString()}${COIN_IMG} ${label}!`);
+    update();
+    renderMarket();
+  }
+
+  function tickAnimal(key, now) {
+    const a = ANIMALS[key];
+    if (!a.state.alive) return;
+    a.state.lastTick = now;
+    // Accumulate products on schedule (no hunger gating)
+    while (a.state.nextProductAt <= now) {
+      a.state.productCount += 1;
+      scheduleNextProduct(key, a.state.nextProductAt);
+    }
+  }
+
+  function updateAnimalsUI() {
+    [...animalsEl.children].forEach(div => {
+      const key = div.dataset.key;
+      const a = ANIMALS[key];
+      if (!a || !a.state.alive) return;
+      const lvUpBtn = div.querySelector('.levelup-btn');
+      const lvUpCostSpan = div.querySelector('.lvup-cost');
+      const levelSpan = div.querySelector('.pet-level');
+      const priceSpan = div.querySelector('.pet-price');
+      const slot = div.querySelector('.product-slot');
+      const lvUpCost = levelUpCost(key);
+      lvUpCostSpan.textContent = lvUpCost.toLocaleString();
+      lvUpBtn.disabled = gardenCoins < lvUpCost;
+      lvUpBtn.style.background = lvUpBtn.disabled ? 'var(--btn-disabled)' : 'var(--btn-lvup)';
+      lvUpBtn.style.cursor = lvUpBtn.disabled ? 'not-allowed' : 'pointer';
+      levelSpan.textContent = a.state.level;
+      priceSpan.textContent = currentProductPrice(key).toLocaleString();
+      if (a.state.productCount > 0) {
+        let wrap = slot.querySelector('.product-wrap');
+        if (!wrap) {
+          slot.innerHTML = '';
+          wrap = document.createElement('span');
+          wrap.className = 'product-wrap';
+          wrap.innerHTML = `<span class="product">${a.productIcon}</span><span class="product-badge"></span>`;
+          wrap.querySelector('.product').onclick = () => collectProduct(key);
+          slot.appendChild(wrap);
+        }
+        const productEl = wrap.querySelector('.product');
+        const badge = wrap.querySelector('.product-badge');
+        productEl.title = `Sell ${a.state.productCount} for ${(a.state.productCount * currentProductPrice(key)).toLocaleString()}🪙`;
+        if (a.state.productCount > 1) {
+          badge.textContent = a.state.productCount;
+          badge.style.display = '';
+        } else {
+          badge.style.display = 'none';
+        }
+      } else if (slot.querySelector('.product-wrap')) {
+        slot.innerHTML = '';
+      }
+    });
+  }
+
+  function progressImgFor(pct) {
+    if (pct <= 0) return 'progress_empty.png';
+    if (pct >= 1) return 'progress_full.png';
+    const n = Math.min(23, Math.max(1, Math.ceil(pct * 23)));
+    return `progress_${n}.png`;
+  }
+  function setProgress(barEl, pct, hidden) {
+    if (hidden) {
+      if (barEl.dataset.last !== '') { barEl.style.display = 'none'; barEl.dataset.last = ''; }
+      return;
+    }
+    const src = progressImgFor(pct);
+    if (barEl.dataset.last !== src) {
+      barEl.src = src;
+      barEl.style.display = '';
+      barEl.dataset.last = src;
+    }
+  }
+
+  function update() {
+    const now = Date.now();
+    for (const key of Object.keys(ANIMALS)) tickAnimal(key, now);
+    tickEmployees(now);
+    coinsEl.textContent = currentCoins().toLocaleString();
+    [...gardenEl.children].forEach((el, i) => {
+      const plot = plots[i];
+      const cropEl = el.querySelector('.crop');
+      const bar = el.querySelector('.progress-img');
+      if (!plot.crop) {
+        if (cropEl.dataset.last !== '') { cropEl.innerHTML = ''; cropEl.dataset.last = ''; }
+        setProgress(bar, 0, true);
+        el.classList.remove('ready');
+        return;
+      }
+      const grow = growMsFor(plot.crop);
+      const elapsed = now - plot.plantedAt;
+      const pct = Math.min(1, elapsed / grow);
+      const next = stageIcon(plot, now);
+      if (cropEl.dataset.last !== next) { cropEl.innerHTML = next; cropEl.dataset.last = next; }
+      setProgress(bar, pct, false);
+      el.classList.toggle('ready', pct >= 1);
+    });
+    // Supermarket stations
+    [...stationsEl.children].forEach((el, i) => {
+      const station = stations[i];
+      const cropEl = el.querySelector('.crop');
+      const bar = el.querySelector('.progress-img');
+      if (!station.recipe) {
+        cropEl.textContent = '';
+        setProgress(bar, 0, true);
+        el.classList.remove('ready');
+        return;
+      }
+      const prep = prepMsFor(station.recipe);
+      const elapsed = now - station.prepStarted;
+      const pct = Math.min(1, elapsed / prep);
+      cropEl.textContent = stationStageIcon(station, now);
+      setProgress(bar, pct, false);
+      el.classList.toggle('ready', pct >= 1);
+    });
+    const set = currentView === 'garden' ? ITEMS : SUPER_ITEMS;
+    const visibleKeys = Object.entries(set).filter(([k, it]) => !it.owned && it.visible()).map(([k]) => k);
+    marketEl.querySelectorAll('.item').forEach((card, idx) => {
+      const btn = card.querySelector('button');
+      const key = visibleKeys[idx];
+      if (btn && key) btn.disabled = currentCoins() < set[key].cost;
+    });
+    updateAnimalsUI();
+    updateEmployeesUI();
+    if (Date.now() - lastSave > 2000) { saveGame(); lastSave = Date.now(); }
+  }
+
+  // --- Supermarket gameplay ---
+  function prepReduction() {
+    if (SUPER_ITEMS.mixer4.owned) return 20000;
+    if (SUPER_ITEMS.mixer3.owned) return 15000;
+    if (SUPER_ITEMS.mixer2.owned) return 10000;
+    if (SUPER_ITEMS.mixer1.owned) return 5000;
+    return 0;
+  }
+  function prepMsFor(key) {
+    return Math.max(1000, RECIPES[key].prepMs - prepReduction());
+  }
+  function trayLevel() {
+    if (SUPER_ITEMS.tray3.owned) return 3;
+    if (SUPER_ITEMS.tray2.owned) return 2;
+    if (SUPER_ITEMS.tray1.owned) return 1;
+    return 0;
+  }
+  function superBatchSize() {
+    const lvl = trayLevel();
+    return lvl > 0 ? 3 + lvl : 1;
+  }
+
+  // --- Employees ---
+  function scheduleEmployeeAction(key) {
+    const e = EMPLOYEES[key];
+    e.state.nextActionAt = Date.now() + e.intervalMin + Math.random() * (e.intervalMax - e.intervalMin);
+  }
+  function buildEmployeesUI() {
+    employeesEl.innerHTML = '';
+    for (const key of Object.keys(EMPLOYEES)) {
+      if (!employeeOwned(key)) continue;
+      const e = EMPLOYEES[key];
+      const div = document.createElement('div');
+      div.className = 'coop';
+      div.dataset.empKey = key;
+      div.innerHTML = `
+        <div class="pet">${e.icon}</div>
+        <div class="pet-name">${e.name}</div>
+        <div class="pet-meta">${e.title} · Lv <span class="emp-level">${e.state.level}</span></div>
+        <div style="font-size:10px;opacity:0.7;text-align:center;line-height:1.3;">${e.role}<br>(<span class="emp-rate">${e.state.level}</span>/cycle)</div>
+        <button class="levelup-btn" style="width:100%;padding:5px;border:none;border-radius:6px;color:white;font-family:inherit;font-weight:bold;font-size:11px;cursor:pointer;">Lv↑ <span class="emp-lvup-cost"></span>${COIN_IMG}</button>
+      `;
+      div.querySelector('.levelup-btn').onclick = () => levelUpEmployee(key);
+      employeesEl.appendChild(div);
+    }
+  }
+  function levelUpEmployee(key) {
+    const e = EMPLOYEES[key];
+    const cost = employeeLevelUpCost(key);
+    if (superCoins < cost) { toast('not enough coins'); return; }
+    superCoins -= cost;
+    e.state.level += 1;
+    toast(`${e.name} → Lv ${e.state.level}!`);
+    buildEmployeesUI();
+    update();
+    renderMarket();
+    renderBonus();
+  }
+  function autoSell(n) {
+    const now = Date.now();
+    let done = 0;
+    let total = 0;
+    for (let i = 0; i < stations.length && done < n; i++) {
+      const s = stations[i];
+      if (!s.recipe) continue;
+      if (now - s.prepStarted < prepMsFor(s.recipe)) continue;
+      const r = RECIPES[s.recipe];
+      superCoins += r.sell;
+      total += r.sell;
+      const rk = s.recipe;
+      s.recipe = null;
+      s.prepStarted = 0;
+      done++;
+      onSuperHarvest(rk);
+    }
+  }
+  function autoPrep(n) {
+    const r = RECIPES[selectedRecipe];
+    if (!r || !r.unlocked) return;
+    const now = Date.now();
+    let done = 0;
+    for (let i = 0; i < stations.length && done < n; i++) {
+      const s = stations[i];
+      if (s.recipe) continue;
+      if (superCoins < r.cost) break;
+      superCoins -= r.cost;
+      s.recipe = selectedRecipe;
+      s.prepStarted = now;
+      done++;
+    }
+  }
+  function tickEmployees(now) {
+    for (const key of Object.keys(EMPLOYEES)) {
+      if (!employeeOwned(key)) continue;
+      const e = EMPLOYEES[key];
+      if (!e.state.nextActionAt) scheduleEmployeeAction(key);
+      if (now >= e.state.nextActionAt) {
+        const n = e.state.level;
+        if (key === 'cashier') autoSell(n);
+        else if (key === 'baker') autoPrep(n);
+        scheduleEmployeeAction(key);
+      }
+    }
+  }
+  function updateEmployeesUI() {
+    [...employeesEl.children].forEach(div => {
+      const key = div.dataset.empKey;
+      const e = EMPLOYEES[key];
+      if (!e) return;
+      div.querySelector('.emp-level').textContent = e.state.level;
+      div.querySelector('.emp-rate').textContent = e.state.level;
+      const btn = div.querySelector('.levelup-btn');
+      const costSpan = div.querySelector('.emp-lvup-cost');
+      const cost = employeeLevelUpCost(key);
+      costSpan.textContent = cost.toLocaleString();
+      btn.disabled = superCoins < cost;
+      btn.style.background = btn.disabled ? 'var(--btn-disabled)' : 'var(--btn-lvup)';
+      btn.style.cursor = btn.disabled ? 'not-allowed' : 'pointer';
+    });
+  }
+
+  function renderSuperSeeds() {
+    superSeedsEl.innerHTML = '';
+    const unlocked = Object.entries(RECIPES).filter(([_, r]) => r.unlocked);
+    if (!unlocked.find(([k]) => k === selectedRecipe)) selectedRecipe = unlocked[0][0];
+    for (const [key, r] of unlocked) {
+      const btn = document.createElement('button');
+      btn.className = 'seed' + (selectedRecipe === key ? ' selected' : '');
+      const ts = (prepMsFor(key) / 1000).toFixed(1).replace(/\.0$/, '');
+      btn.innerHTML = `
+        <span class="icon">${r.icon}</span>
+        <span class="name">${r.name}</span>
+        <div class="info">${r.cost.toLocaleString()}${COIN_IMG} · ${ts}s · ${r.sell.toLocaleString()}${COIN_IMG}</div>
+      `;
+      btn.onclick = () => { selectedRecipe = key; renderSuperSeeds(); };
+      superSeedsEl.appendChild(btn);
+    }
+  }
+
+  function buildSupermarket() {
+    stationsEl.innerHTML = '';
+    stationsEl.style.gridTemplateColumns = `repeat(${stationGridSize}, 72px)`;
+    const total = stationGridSize * stationGridSize;
+    while (stations.length < total) stations.push({ recipe: null, prepStarted: 0 });
+    for (let i = 0; i < total; i++) {
+      const p = document.createElement('div');
+      p.className = 'plot';
+      p.onclick = () => handleStation(i);
+      p.innerHTML = `<img class="progress-img" alt=""><span class="crop"></span>`;
+      stationsEl.appendChild(p);
+    }
+  }
+
+  function expandSupermarket(size) {
+    stationGridSize = size;
+    buildSupermarket();
+  }
+
+  function stationStageIcon(station, now) {
+    if (!station.recipe) return '';
+    const r = RECIPES[station.recipe];
+    const elapsed = now - station.prepStarted;
+    const prep = prepMsFor(station.recipe);
+    if (elapsed >= prep) return r.icon;
+    return '🥣';
+  }
+
+  function handleStation(i) {
+    const station = stations[i];
+    const now = Date.now();
+    if (station.recipe) {
+      const r = RECIPES[station.recipe];
+      if (now - station.prepStarted >= prepMsFor(station.recipe)) {
+        const batchSize = superBatchSize();
+        let harvested = 0;
+        let totalCoins = 0;
+        const recipeKey = station.recipe;
+        superCoins += r.sell;
+        totalCoins += r.sell;
+        station.recipe = null;
+        station.prepStarted = 0;
+        harvested++;
+        onSuperHarvest(recipeKey);
+        if (batchSize > 1) {
+          for (let j = 0; j < stations.length && harvested < batchSize; j++) {
+            if (j === i) continue;
+            const other = stations[j];
+            if (!other.recipe) continue;
+            if (now - other.prepStarted < prepMsFor(other.recipe)) continue;
+            const rk = other.recipe;
+            const or_ = RECIPES[rk];
+            superCoins += or_.sell;
+            totalCoins += or_.sell;
+            other.recipe = null;
+            other.prepStarted = 0;
+            harvested++;
+            onSuperHarvest(rk);
+          }
+        }
+        if (harvested > 1) {
+          toast(`🍽️ +${totalCoins.toLocaleString()}${COIN_IMG} from ${harvested} items!`);
+        } else {
+          toast(`+${r.sell.toLocaleString()}${COIN_IMG} ${r.name}!`);
+        }
+      } else {
+        toast('still prepping...');
+      }
+    } else {
+      const r = RECIPES[selectedRecipe];
+      if (!r.unlocked) { toast('locked'); return; }
+      if (superCoins < r.cost) { toast('not enough coins'); return; }
+      superCoins -= r.cost;
+      station.recipe = selectedRecipe;
+      station.prepStarted = now;
+    }
+    update();
+    renderMarket();
+  }
+
+  // Supermarket request board
+  let activeSuperRequests = [];
+  let nextSuperRequestId = 1;
+  const SUPER_REQUESTS_MAX = 3;
+
+  function generateSuperRequest() {
+    const unlocked = Object.entries(RECIPES).filter(([_, r]) => r.unlocked);
+    if (!unlocked.length) return null;
+    const [key, r] = unlocked[Math.floor(Math.random() * unlocked.length)];
+    const needed = 3 + Math.floor(Math.random() * 6);
+    const multiplier = 0.6 + Math.random() * 0.6;
+    const bonus = Math.max(1, Math.floor(r.sell * needed * multiplier));
+    return { id: nextSuperRequestId++, recipe: key, needed, remaining: needed, bonus };
+  }
+
+  function fillSuperRequests() {
+    while (activeSuperRequests.length < SUPER_REQUESTS_MAX) {
+      const req = generateSuperRequest();
+      if (!req) break;
+      activeSuperRequests.push(req);
+    }
+  }
+
+  function renderSuperRequests() {
+    superRequestListEl.innerHTML = '';
+    for (const req of activeSuperRequests) {
+      const r = RECIPES[req.recipe];
+      const filled = req.needed - req.remaining;
+      const pct = (filled / req.needed) * 100;
+      const div = document.createElement('div');
+      div.className = 'request';
+      div.innerHTML = `
+        <div class="req-crop">${r.icon}</div>
+        <div class="req-text">${req.needed} × ${r.name}</div>
+        <div class="req-progress-bar"><div class="req-progress-fill" style="width:${pct}%"></div></div>
+        <div class="req-progress">${filled}/${req.needed}</div>
+        <div class="req-bonus">+${req.bonus.toLocaleString()}${COIN_IMG}</div>
+        <button class="req-skip">skip</button>
+      `;
+      div.querySelector('.req-skip').onclick = () => {
+        activeSuperRequests = activeSuperRequests.filter(x => x.id !== req.id);
+        fillSuperRequests();
+        renderSuperRequests();
+      };
+      superRequestListEl.appendChild(div);
+    }
+  }
+
+  function onSuperHarvest(recipeKey) {
+    for (const req of activeSuperRequests) {
+      if (req.recipe === recipeKey && req.remaining > 0) {
+        req.remaining--;
+        if (req.remaining === 0) {
+          superCoins += req.bonus;
+          toast(`📋 Request done! +${req.bonus.toLocaleString()}${COIN_IMG}`);
+          activeSuperRequests = activeSuperRequests.filter(x => x.id !== req.id);
+        }
+        break;
+      }
+    }
+    fillSuperRequests();
+    renderSuperRequests();
+  }
+
+  // View switching
+  function setView(v) {
+    currentView = v;
+    document.querySelectorAll('.view-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+    document.querySelectorAll('.garden-only').forEach(el => el.style.display = v === 'garden' ? '' : 'none');
+    document.querySelectorAll('.supermarket-only').forEach(el => el.style.display = v === 'supermarket' ? '' : 'none');
+    document.querySelector('h1').textContent = v === 'garden' ? 'Tiny Garden' : 'Tiny Supermarket';
+    renderMarket();
+  }
+  document.querySelectorAll('.view-tabs .tab').forEach(t => {
+    t.onclick = () => setView(t.dataset.view);
+  });
+
+  loadGame();
+  renderSeeds();
+  renderSuperSeeds();
+  renderMarket();
+  renderBonus();
+  buildGarden();
+  buildSupermarket();
+  buildAnimalsUI();
+  buildEmployeesUI();
+  fillRequests();
+  renderRequests();
+  fillSuperRequests();
+  renderSuperRequests();
+  if (ITEMS.supermarket.owned) superTab.style.display = '';
+  setView(currentView);
+  update();
+  setInterval(update, 200);
+</script>
+</body>
+</html>

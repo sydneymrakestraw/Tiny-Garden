@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Garden (with images)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #d8f0c8;
+      padding: 40px;
+      text-align: center;
+      color: #3a4a2c;
+    }
+    h1 { margin-bottom: 8px; }
+    .coins {
+      font-size: 20px;
+      font-weight: bold;
+      color: #c9892c;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .coin-icon {
+      width: 22px;
+      height: 22px;
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    .plot {
+      width: 100px;
+      height: 100px;
+      background: #5e3a26;
+      border-radius: 12px;
+      margin: 20px auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s;
+    }
+    .plot:hover { transform: scale(1.05); }
+    .plot img {
+      width: 70px;
+      height: 70px;
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    .hint {
+      font-size: 13px;
+      opacity: 0.7;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mini Garden</h1>
+  <p class="coins">
+    <img src="coin.png" class="coin-icon" alt="coin">
+    <span id="coins">0</span>
+  </p>
+  <div id="plot" class="plot"></div>
+  <p class="hint">Click the dirt to plant. Wait 5 seconds. Click again to harvest.</p>
+
+  <script>
+    const plot = document.getElementById('plot');
+    const coinsEl = document.getElementById('coins');
+
+    let planted = false;
+    let plantedAt = 0;
+    let coins = 0;
+    const GROW_MS = 5000;
+    const SELL_PRICE = 5;
+
+    plot.onclick = function() {
+      if (!planted) {
+        planted = true;
+        plantedAt = Date.now();
+      } else if (Date.now() - plantedAt >= GROW_MS) {
+        coins += SELL_PRICE;
+        planted = false;
+        plantedAt = 0;
+      }
+    };
+
+    function update() {
+      coinsEl.textContent = coins;
+      if (!planted) {
+        plot.innerHTML = '';
+        return;
+      }
+      const elapsed = Date.now() - plantedAt;
+      if (elapsed >= GROW_MS) {
+        plot.innerHTML = '<img src="carrot.png" alt="carrot">';
+      } else if (elapsed >= GROW_MS * 0.5) {
+        plot.innerHTML = '<img src="sapling.png" alt="sapling">';
+      } else {
+        plot.innerHTML = '<img src="sprout.png" alt="sprout">';
+      }
+    }
+
+    setInterval(update, 200);
+  </script>
+</body>
+</html>

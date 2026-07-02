@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Garden</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #d8f0c8;
+      padding: 40px;
+      text-align: center;
+      color: #3a4a2c;
+    }
+    h1 { margin-bottom: 8px; }
+    .coins {
+      font-size: 20px;
+      font-weight: bold;
+      color: #c9892c;
+    }
+    .plot {
+      width: 100px;
+      height: 100px;
+      background: #5e3a26;
+      border-radius: 12px;
+      margin: 20px auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 60px;
+      transition: transform 0.1s;
+    }
+    .plot:hover { transform: scale(1.05); }
+    .hint {
+      font-size: 13px;
+      opacity: 0.7;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mini Garden</h1>
+  <p class="coins">🪙 <span id="coins">0</span></p>
+  <div id="plot" class="plot"></div>
+  <p class="hint">Click the dirt to plant a carrot. Wait 5 seconds. Click again to harvest.</p>
+
+  <script>
+    // --- Grab references to the elements we'll update ---
+    const plot = document.getElementById('plot');
+    const coinsEl = document.getElementById('coins');
+
+    // --- Game state ---
+    let planted = false;
+    let plantedAt = 0;
+    let coins = 0;
+    const GROW_MS = 5000;
+    const SELL_PRICE = 5;
+
+    // --- Click handler: plant or harvest ---
+    plot.onclick = function() {
+      if (!planted) {
+        // Empty plot → plant a seed and remember the time
+        planted = true;
+        plantedAt = Date.now();
+      } else if (Date.now() - plantedAt >= GROW_MS) {
+        // Crop is ready → collect coins and clear the plot
+        coins += SELL_PRICE;
+        planted = false;
+        plantedAt = 0;
+      }
+      // (else: still growing — do nothing, update() will keep drawing the sprite)
+    };
+
+    // --- Render loop: read state, draw the screen ---
+    function update() {
+      coinsEl.textContent = coins;
+      if (!planted) {
+        plot.textContent = '';
+        return;
+      }
+      const elapsed = Date.now() - plantedAt;
+      if (elapsed >= GROW_MS) {
+        plot.textContent = '🥕';
+      } else if (elapsed >= GROW_MS * 0.5) {
+        plot.textContent = '🌿';
+      } else {
+        plot.textContent = '🌱';
+      }
+    }
+
+    // Run update() five times per second
+    setInterval(update, 200);
+  </script>
+</body>
+</html>
